@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse - Live Updates Tracker</title>
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Background decorative glows -->
+        <div class="bg-glow bg-glow-1"></div>
+        <div class="bg-glow bg-glow-2"></div>
+
+        <!-- App Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon-wrapper">
+                        <i data-lucide="database" class="logo-icon"></i>
+                        <span class="logo-pulse-ring"></span>
+                    </div>
+                    <div>
+                        <h1>BigQuery Release Pulse</h1>
+                        <p class="subtitle">Track features, issues, and updates from the official Google Cloud BigQuery feed</p>
+                    </div>
+                </div>
+                <div class="header-status">
+                    <span id="sync-status" class="sync-badge">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Checking feed...</span>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-main">
+            <!-- Controls Bar -->
+            <section class="controls-card">
+                <div class="controls-row">
+                    <!-- Search Input -->
+                    <div class="search-box">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, SQL, jobs)..." aria-label="Search release notes">
+                        <button id="clear-search" class="clear-btn" style="display: none;" title="Clear search">
+                            <i data-lucide="x" class="clear-icon"></i>
+                        </button>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="action-buttons">
+                        <button id="refresh-btn" class="btn btn-primary" title="Sync release notes">
+                            <i data-lucide="rotate-cw" class="btn-icon" id="refresh-icon"></i>
+                            <span>Refresh Feed</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category Filters -->
+                <div class="filters-row">
+                    <span class="filter-label">Filter Category:</span>
+                    <div class="filter-pills" role="tablist">
+                        <button class="filter-pill active" data-category="all" role="tab" aria-selected="true">All Updates</button>
+                        <button class="filter-pill" data-category="feature" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-feature"></span>Features
+                        </button>
+                        <button class="filter-pill" data-category="issue" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-issue"></span>Issues
+                        </button>
+                        <button class="filter-pill" data-category="change" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-change"></span>Changes
+                        </button>
+                        <button class="filter-pill" data-category="deprecation" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-deprecation"></span>Deprecations
+                        </button>
+                        <button class="filter-pill" data-category="announcement" role="tab" aria-selected="false">
+                            <span class="pill-dot dot-announcement"></span>Announcements
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Release Notes Feed Section -->
+            <section class="feed-section">
+                <!-- Loading Skeletons -->
+                <div id="feed-skeletons" class="skeletons-container">
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date-header"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date-header"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+
+                <!-- Error Container -->
+                <div id="error-container" class="error-card" style="display: none;">
+                    <i data-lucide="alert-circle" class="error-icon"></i>
+                    <h3>Failed to Fetch Updates</h3>
+                    <p id="error-message">Could not connect to the release feed. Please try again later.</p>
+                    <button id="retry-btn" class="btn btn-outline">
+                        <i data-lucide="refresh-cw" class="btn-icon"></i>
+                        <span>Retry</span>
+                    </button>
+                </div>
+
+                <!-- Empty State Container -->
+                <div id="empty-container" class="empty-card" style="display: none;">
+                    <i data-lucide="search-code" class="empty-icon"></i>
+                    <h3>No Matches Found</h3>
+                    <p>We couldn't find any release notes matching your filters or search term.</p>
+                    <button id="reset-filters-btn" class="btn btn-outline btn-sm">Clear Search & Filters</button>
+                </div>
+
+                <!-- Active Timeline Feed -->
+                <div id="release-feed" class="release-timeline" style="display: none;">
+                    <!-- Dates and update cards will be inserted here dynamically -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Pulse &bull; Powered by Flask, Vanilla CSS & JavaScript</p>
+        </footer>
+
+        <!-- Tweet Composer Overlay & Modal -->
+        <div id="tweet-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-container">
+                <header class="modal-header">
+                    <div class="modal-title">
+                        <i data-lucide="twitter" class="modal-title-icon"></i>
+                        <h2>Compose Tweet</h2>
+                    </div>
+                    <button id="close-modal-btn" class="modal-close-btn" title="Close modal">
+                        <i data-lucide="x"></i>
+                    </button>
+                </header>
+                
+                <div class="modal-body">
+                    <!-- Preview Card (Mock X UI) -->
+                    <div class="mock-tweet-label">Preview on X / Twitter:</div>
+                    <div class="mock-tweet-card">
+                        <div class="mock-tweet-header">
+                            <div class="mock-avatar">BQ</div>
+                            <div class="mock-user-info">
+                                <span class="mock-display-name">BigQuery Pulse</span>
+                                <i data-lucide="badge-check" class="mock-verified-badge" title="Verified"></i>
+                                <span class="mock-handle">@BigQueryPulse &bull; Just now</span>
+                            </div>
+                        </div>
+                        <div class="mock-tweet-body" id="tweet-preview-text">
+                            <!-- Live preview of text -->
+                        </div>
+                    </div>
+
+                    <!-- Editor Area -->
+                    <div class="tweet-editor-wrapper">
+                        <label for="tweet-textarea" class="editor-label">Customize Tweet Content:</label>
+                        <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="Write your Tweet..."></textarea>
+                        
+                        <div class="editor-status-bar">
+                            <div class="character-counter">
+                                <span id="char-count">0</span>/280 characters
+                            </div>
+                            <div id="char-warning" class="char-warning-msg" style="display: none;">
+                                <i data-lucide="alert-triangle"></i> Exceeds 280-char limit for standard tweets
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="modal-footer">
+                    <button id="copy-tweet-btn" class="btn btn-secondary">
+                        <i data-lucide="copy" class="btn-icon"></i>
+                        <span>Copy Text</span>
+                    </button>
+                    <button id="publish-tweet-btn" class="btn btn-tweet">
+                        <i data-lucide="send" class="btn-icon"></i>
+                        <span>Post on X / Twitter</span>
+                    </button>
+                </footer>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript logic -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
